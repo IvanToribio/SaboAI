@@ -4,6 +4,16 @@ Vocabulario del entorno de Saboteur para estudiar la cooperación y la comunicac
 
 ## Language
 
+**Acierto táctico**:
+Elección de una acción que cumple el objetivo de evaluación de una posición preparada.
+_Avoid_: Confundirlo con ganar una **Partida experimental** completa.
+
+**Banco táctico**:
+Conjunto de posiciones preparadas de Saboteur que miden el **Acierto táctico** con objetivos definidos para cada posición.
+
+**Posición reservada**:
+Posición del **Banco táctico** apartada para la evaluación final y que no se usa para ajustar al minero.
+
 **Partida experimental**:
 Una ronda independiente, desde el reparto inicial hasta su finalización por las reglas o su interrupción.
 _Avoid_: Usar partida para un conjunto de rondas con puntuación acumulada.
