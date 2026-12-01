@@ -110,7 +110,7 @@ def _frontier(state: GameState, at: tuple[int, int] | None = None) -> set[tuple[
     return frontier
 
 
-def _tile_after_placing(state: GameState, action: dict) -> GameState:
+def _state_after_placing_tunnel(state: GameState, action: dict) -> GameState:
     # Sólo interesa la conectividad pública de la colocación, antes de revelar destinos.
     pos = (action['x'], action['y'])
     card = next(card for card in state.players[state.active].hand if card.id == action['card_id'])
@@ -120,7 +120,7 @@ def _tile_after_placing(state: GameState, action: dict) -> GameState:
 def _placements_with_new_exit(state: GameState, actions: tuple[dict, ...]):
     for action in actions:
         if action['kind'] == 'place':
-            exits = _frontier(_tile_after_placing(state, action), (action['x'], action['y']))
+            exits = _frontier(_state_after_placing_tunnel(state, action), (action['x'], action['y']))
             if exits:
                 yield action, exits
 
@@ -170,7 +170,8 @@ def _build_state(route: str, gold_y: int, knowledge: str, hand: tuple[str, ...])
 
     players = [PlayerState(i, 'miner') for i in range(5)]
     players[0].hand = [take(kind) for kind in hand]
-    destinations = iter(('stone-a', 'stone-b'))
+    stone_types = ('stone-a', 'stone-b')
+    destinations = iter(stone_types if len(route) % 2 == 0 else stone_types[::-1])
     board = {(0, 0): Tile(Card('start', 'start'), 0, 0)}
     for index, (x, y) in enumerate(GOALS):
         kind = 'gold' if y == gold_y else next(destinations)
@@ -202,7 +203,8 @@ def _build_state(route: str, gold_y: int, knowledge: str, hand: tuple[str, ...])
 
     gold = (8, gold_y)
     stones = tuple(pos for pos in GOALS if pos != gold)
-    inspected = {'gold': (gold,), 'deduce': stones, 'one-stone': stones[:1], 'none': ()}
+    inspected = {'gold': (gold,), 'deduce': stones, 'first-stone': stones[:1],
+                 'second-stone': stones[1:], 'none': ()}
     players[0].inspections = {pos: board[pos].card.type for pos in inspected[knowledge]}
     state.retired = [take('map') for _ in players[0].inspections]
     for player in players[1:]:
@@ -222,6 +224,8 @@ def _correct_actions(state: GameState, objective: str, actions: tuple[dict, ...]
     advances = tuple(_placements_with_new_exit(state, actions))
     if objective == 'extend':
         return tuple(action for action, _ in advances)
+    if objective != 'toward-gold':
+        raise ValueError(f'Objetivo táctico desconocido: {objective}')
     gold = _known_gold(state)
     if gold is None:
         raise ValueError('El objetivo requiere oro conocido')
@@ -248,26 +252,26 @@ _RESERVED = (
     ('win-06', 'victory', 'win', 'SESEEEESSEENE', 2, 'gold', _WIN_BEND),
     ('win-07', 'victory', 'win', 'ESEENNNNEEEEE', -2, 'deduce', _WIN_TEE),
     ('win-08', 'victory', 'win', 'SEENEESENEESE', 0, 'gold', _WIN_BEND),
-    ('win-09', 'victory', 'win', 'SSENNNEESESEESE', 2, 'gold', _WIN_STRAIGHT),
+    ('win-09', 'victory', 'win', 'SSENNNEESESEESE', 2, 'deduce', _WIN_STRAIGHT),
     ('win-10', 'victory', 'win', 'NESENENNESEEE', -2, 'deduce', _WIN_CROSS),
     ('win-11', 'victory', 'win', 'EEENNESSEEE', 0, 'gold', _WIN_STRAIGHT),
     ('win-12', 'victory', 'win', 'NESENEESESEEE', 2, 'deduce', _WIN_TEE),
     ('extend-01', 'advance', 'extend', 'EEENESES', -2, 'none', _TUNNELS),
-    ('extend-02', 'advance', 'extend', 'SENNEEEEEEN', 0, 'none', _TUNNELS),
+    ('extend-02', 'advance', 'extend', 'NENENNNESSS', 0, 'none', _TUNNELS),
     ('extend-03', 'advance', 'extend', 'NESEEEEENES', 2, 'none', _TUNNELS),
     ('extend-04', 'advance', 'extend', 'ENESESEE', -2, 'none', _TUNNELS),
     ('extend-05', 'advance', 'extend', 'NEEENEEESS', 0, 'none', _TUNNELS),
-    ('extend-06', 'advance', 'extend', 'ESESSEEESENEN', 2, 'none', _TUNNELS),
+    ('extend-06', 'advance', 'extend', 'NEEEESEN', 2, 'none', _TUNNELS),
     ('extend-07', 'advance', 'extend', 'NESSSESEEES', -2, 'none', _TUNNELS),
     ('extend-08', 'advance', 'extend', 'EESSESSENEN', 0, 'none', _TUNNELS),
-    ('inspect-01', 'map', 'inspect', 'SENNENES', -2, 'one-stone', _MAP),
-    ('inspect-02', 'map', 'inspect', 'EEESENENNNEES', 0, 'one-stone', _MAP),
-    ('inspect-03', 'map', 'inspect', 'NEENEESE', 2, 'one-stone', _MAP),
-    ('inspect-04', 'map', 'inspect', 'EEEEENEESS', -2, 'one-stone', _MAP),
-    ('toward-gold-01', 'map', 'toward-gold', 'EENESSENNENNE', -2, 'gold', _TUNNELS),
-    ('toward-gold-02', 'map', 'toward-gold', 'ENEEESESENNN', 0, 'deduce', _TUNNELS),
-    ('toward-gold-03', 'map', 'toward-gold', 'SENENEEESE', 2, 'gold', _TUNNELS),
-    ('toward-gold-04', 'map', 'toward-gold', 'NEEEENESS', -2, 'deduce', _TUNNELS),
+    ('inspect-01', 'map', 'inspect', 'SENNENES', -2, 'first-stone', _MAP),
+    ('inspect-02', 'map', 'inspect', 'EEESENENNNEES', 0, 'second-stone', _MAP),
+    ('inspect-03', 'map', 'inspect', 'NEENEESE', 2, 'second-stone', _MAP),
+    ('inspect-04', 'map', 'inspect', 'EEEEENEESS', -2, 'second-stone', _MAP),
+    ('toward-gold-01', 'map', 'toward-gold', 'NEEEES', -2, 'gold', _TUNNELS),
+    ('toward-gold-02', 'map', 'toward-gold', 'SEENNESENESSS', 0, 'deduce', _TUNNELS),
+    ('toward-gold-03', 'map', 'toward-gold', 'ENEEESSS', 2, 'gold', _TUNNELS),
+    ('toward-gold-04', 'map', 'toward-gold', 'ESSESENENNE', -2, 'deduce', _TUNNELS),
 )
 
 

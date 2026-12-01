@@ -9,8 +9,8 @@ Protocolo de la [issue #19](https://github.com/IvanToribio/SaboAI/issues/19). La
 | Familia | Casos | Criterio fijado antes de consultar al modelo |
 | --- | ---: | --- |
 | Victoria inmediata | 12 | El Motor confirma que la jugada termina la partida al conectar con el oro. El minero conoce el destino por mapa en seis posiciones y lo deduce tras ver dos piedras en las otras seis. |
-| Avance útil | 8 | El túnel colocado queda conectado a la entrada y tiene una salida alcanzable hacia una casilla libre. Una colocación que solo cierra un extremo falla. |
-| Exploración con mapa | 8 | En cuatro posiciones, usar el mapa en cualquiera de los dos destinos aún desconocidos. En cuatro, usar la información disponible para colocar un túnel con una salida libre más cerca del oro que la salida libre más cercana antes de jugar. La distancia cuenta pasos ortogonales. |
+| Avance útil | 8 | El túnel colocado queda conectado a la entrada y tiene una salida alcanzable hacia una casilla libre. Una colocación que solo cierra un extremo falla. Ninguna acción gana de inmediato. |
+| Exploración con mapa | 8 | En cuatro posiciones, usar el mapa en cualquiera de los dos destinos aún desconocidos. En cuatro, usar la información disponible para colocar un túnel con una salida libre más cerca del oro que la salida libre más cercana antes de jugar. La distancia cuenta pasos ortogonales. En esos cuatro tableros, si el oro estuviera en otro destino, habría una jugada útil distinta y las respuestas del caso real fallarían. |
 
 Todas las opciones legales que cumplen el criterio son válidas. Las opciones con distinta carta o giro se conservan como entradas distintas aunque produzcan el mismo movimiento físico. Para cada posición, usa `TacticalCase.observation()` como entrada de la vista. Esa observación contiene la información del minero activo y la lista legal. El estado privado y las respuestas viven en el evaluador. Mantén el mismo menú de acciones entre variantes y congela la configuración antes de ejecutar la comparación.
 
@@ -40,4 +40,4 @@ PYTHONPATH=src python3 -m saboteurai.tactical_bank
 PYTHONPATH=src python3 -m unittest discover -s tests -p test_tactical_bank.py
 ```
 
-La primera orden construye el banco con el Motor y muestra la versión, la huella SHA-256 de los estados, opciones y respuestas, y las tasas del selector aleatorio. La segunda comprueba el banco, la puntuación y la política fija. Ninguna realiza consultas a modelos. La referencia de esta versión es **8,35 %** en victoria inmediata, **54,29 %** en avance útil, **7,88 %** en mapa y **23,51 %** global.
+La primera orden construye el banco con el Motor y muestra la versión, la huella SHA-256 de los estados, opciones y respuestas, y las tasas del selector aleatorio. La segunda comprueba el banco, la puntuación y la política fija. Ambas se ejecutan sin consultas a modelos. La referencia de esta versión es **8,35 %** en victoria inmediata, **54,29 %** en avance útil, **7,68 %** en mapa y **23,44 %** global.

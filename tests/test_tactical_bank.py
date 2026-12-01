@@ -25,6 +25,9 @@ class TacticalBankTests(unittest.TestCase):
         self.assertEqual({family: sum(case.family == family for case in cases)
                           for family in ('victory', 'advance', 'map')},
                          {'victory': 12, 'advance': 8, 'map': 8})
+        victories = [case for case in cases if case.family == 'victory']
+        self.assertEqual(sorted(len(case.observation()['inspections']) for case in victories),
+                         [1] * 6 + [2] * 6)
 
     def test_scoring_separates_the_victory_gate_from_the_average_and_pending_cases(self):
         decisions = {case.id: case.correct_actions[0] for case in self.cases}
