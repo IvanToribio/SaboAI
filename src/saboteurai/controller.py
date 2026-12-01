@@ -74,6 +74,7 @@ def run_game(
     ask: Callable[[ModelQuery], ModelReply], *, seed: int, conversation_seed: int,
     episode: str, model_settings: ModelSettings | None = None,
     notify: Callable[[dict], None] | None = None,
+    max_turns: int | None = None,
 ) -> dict:
     """Ejecuta una ronda y devuelve evidencia privada, también si se interrumpe.
 
@@ -84,6 +85,8 @@ def run_game(
     """
     if type(conversation_seed) is not int:
         raise ValueError('La semilla de conversación debe ser un entero')
+    if max_turns is not None and (type(max_turns) is not int or max_turns < 1):
+        raise ValueError('El límite de turnos debe ser un entero positivo')
     if notify is None:
         notify = _ignore_event
     state = new_game(0, seed)
@@ -103,6 +106,9 @@ def run_game(
         },
         'error': None,
     }
+
+    if max_turns is not None:
+        episode_record['configuration']['max_turns'] = max_turns
 
     interruption = None
     try:
@@ -133,6 +139,9 @@ def run_game(
                 notify({'kind': 'automatic-discard', 'actor': observation['miner_id']})
             for event in resolution.public_events:
                 notify(event)
+            if state.status == 'playing' and len(episode_record['turns']) == max_turns:
+                interruption = 'test-stop'
+                break
     except KeyboardInterrupt:
         interruption = 'manual-stop'
     except _ModelUnavailable:

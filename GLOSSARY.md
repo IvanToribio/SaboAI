@@ -18,6 +18,10 @@ Posición del **Banco táctico** apartada para la evaluación final y que no se 
 Una ronda independiente, desde el reparto inicial hasta su finalización por las reglas o su interrupción.
 _Avoid_: Usar partida para un conjunto de rondas con puntuación acumulada.
 
+**Descarte automático**:
+Descarte que aplica el controlador cuando el minero agota sus oportunidades de elegir una acción válida en el turno.
+_Avoid_: Confundirlo con un descarte elegido por el minero.
+
 **Minero**:
 Jugador cuyo objetivo es conectar la entrada con el destino que contiene oro.
 
