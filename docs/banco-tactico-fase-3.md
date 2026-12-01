@@ -4,7 +4,7 @@ Protocolo de la [issue #19](https://github.com/IvanToribio/SaboAI/issues/19). La
 
 ## Posiciones y aciertos
 
-`tactical-bank-v1` contiene 28 posiciones reservadas. Cada una parte de un tablero distinto. Las posiciones de `experiments/compare_models.py` y de los demás pilotos quedan disponibles para ajustar el prompt y hacer diagnósticos. Los giros de un mismo tablero y los cambios de orden de sus opciones mantienen el mismo caso de origen.
+`tactical-bank-v1` contiene 28 posiciones reservadas. Cada una parte de un tablero distinto. Las posiciones de los pilotos anteriores quedan disponibles para ajustar el prompt y hacer diagnósticos. La comprobación de solapamiento incluyó `experiments/compare_models.py` de la rama de desarrollo. Los giros de un mismo tablero y los cambios de orden de sus opciones mantienen el mismo caso de origen.
 
 | Familia | Casos | Criterio fijado antes de consultar al modelo |
 | --- | ---: | --- |
@@ -40,4 +40,8 @@ PYTHONPATH=src python3 -m saboteurai.tactical_bank
 PYTHONPATH=src python3 -m unittest discover -s tests -p test_tactical_bank.py
 ```
 
-La primera orden construye el banco con el Motor y muestra la versión, la huella SHA-256 de los estados, opciones y respuestas, y las tasas del selector aleatorio. La segunda comprueba el banco, la puntuación y la política fija. Ambas se ejecutan sin consultas a modelos. La referencia de esta versión es **8,35 %** en victoria inmediata, **54,29 %** en avance útil, **7,68 %** en mapa y **23,44 %** global.
+La primera orden construye el banco con el Motor y muestra la versión, la huella SHA-256 de los estados, opciones y respuestas, y las tasas del selector aleatorio. La segunda comprueba el banco, la puntuación y la política fija. Ambas se ejecutan sin consultas a modelos. La referencia de esta versión es **8,35 %** en victoria inmediata, **54,29 %** en avance útil, **7,68 %** en mapa y **23,44 %** global. La huella es `7ede9c0982582d42c4585c84a5e020926a823fba1329dfe282f907d818d8058d`.
+
+Pasaron las 33 pruebas de `PYTHONPATH=src python3 -m unittest discover -s tests` y la comprobación de tipos con mypy en los dos archivos Python nuevos. Dos ejecuciones de prueba con cinco bots, semilla de reparto 19 y semilla de política 2319, produjeron las mismas 47 acciones legales y terminaron por agotamiento de cartas.
+
+El siguiente paso es validar el protocolo de reintentos y descartes en la #23. Después, la #20 usará el banco reservado y la política fija en la evaluación del minero LLM.
