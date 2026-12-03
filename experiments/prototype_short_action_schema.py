@@ -26,12 +26,9 @@ def run(label, restricted, directory):
             print(label, 'turno', event['turn'], 'minero', event['active'], flush=True)
 
     path = directory / f'{label}.json'
-    if path.is_file():
-        episode = json.loads(path.read_text())
-    else:
-        episode = run_game(ask, seed=11, conversation_seed=21, episode=label,
-                           model_settings=model.settings, notify=notify, max_turns=8)
-        save_episode(episode, path)
+    episode = run_game(ask, seed=11, conversation_seed=21, episode=label,
+                       model_settings=model.settings, notify=notify, max_turns=8)
+    save_episode(episode, path)
     game = episode['game']
     entries = {item['turn']: item for item in game['attempts']
                if item['operation'] == 'action' and item['accepted']}
@@ -75,6 +72,10 @@ def main():
     parser.add_argument('directory', type=Path, help='directorio existente para los registros')
     args = parser.parse_args()
     directory = args.directory.resolve()
+    for label in ('libre', 'restringida'):
+        path = directory / f'{label}.json'
+        if path.exists() or path.is_symlink():
+            parser.error(f'Ya existe {path.name}. Usa un directorio con archivos de salida nuevos.')
     free = run('libre', False, directory)
     constrained = run('restringida', True, directory)
     assert free['game']['initial_state'] == constrained['game']['initial_state']
