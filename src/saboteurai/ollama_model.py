@@ -8,6 +8,7 @@ from ollama import Client, ResponseError
 from .controller import ModelQuery, ModelReply, ModelServiceError, ModelSettings
 
 
+STANDARD_TIMEOUT_SECONDS = 120
 _METRIC_FIELDS = {
     'prompt_eval_count': 'prompt_tokens',
     'eval_count': 'completion_tokens',
@@ -38,15 +39,18 @@ class _FullContextTransport(httpx.BaseTransport):
 
 
 class OllamaModel:
-    def __init__(self, name: str, *, transport: httpx.BaseTransport | None = None) -> None:
+    def __init__(self, name: str, *, transport: httpx.BaseTransport | None = None,
+                 constrain_actions: bool = False) -> None:
         name = name.strip()
+        self._constrain_actions = constrain_actions
         self.settings = ModelSettings('ollama', name, {'num_ctx': 65536, 'num_predict': 512})
         # El servidor rechaza modelos remotos cuando se exige la fuente local.
         self._model_ref = name if name.lower().endswith(':local') else f'{name}:local'
         if transport is None:
             transport = httpx.HTTPTransport(trust_env=False)
         self._client = Client(
-            host='http://127.0.0.1:11434', timeout=120, trust_env=False, follow_redirects=False,
+            host='http://127.0.0.1:11434', timeout=STANDARD_TIMEOUT_SECONDS,
+            trust_env=False, follow_redirects=False,
             transport=_FullContextTransport(transport),
         )
 
@@ -57,9 +61,14 @@ class OllamaModel:
             {'role': 'system', 'content': query['instructions']},
             {'role': 'user', 'content': json.dumps(prompt, ensure_ascii=False, separators=(',', ':'))},
         ]
+        schema = None
+        if self._constrain_actions and query['phase'] in ('act', 'revise-action'):
+            action_count = len(query['observation']['legal_actions'])
+            schema = {'type': 'integer', 'enum': list(range(1, action_count + 1))}
         try:
             response = self._client.chat(
                 model=self._model_ref, options=self.settings.parameters, messages=messages, stream=False,
+                format=schema,
             )
         except httpx.TimeoutException:
             raise ModelServiceError('timeout') from None

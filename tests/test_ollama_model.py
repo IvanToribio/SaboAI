@@ -10,6 +10,35 @@ from saboteurai.records import read_state
 
 
 class OllamaModelTests(unittest.TestCase):
+    def test_action_schema_changes_only_format_during_choice_and_correction(self):
+        def capture(constrain_actions):
+            requests = []
+
+            def chat(request):
+                body = json.loads(request.content)
+                phase = json.loads(body['messages'][-1]['content'])['phase']
+                requests.append(body)
+                text = {'speak': 'SILENCIO', 'act': 'sin número', 'revise-action': '1'}[phase]
+                return httpx.Response(200, json={
+                    'done': True, 'message': {'role': 'assistant', 'content': text},
+                })
+
+            model = OllamaModel('test-model', constrain_actions=constrain_actions,
+                                transport=httpx.MockTransport(chat))
+            run_game(model, seed=2, conversation_seed=21, episode='schema', max_turns=1)
+            return requests
+
+        free, constrained = capture(False), capture(True)
+        self.assertEqual(len(free), 7)
+        self.assertEqual(free[:5], constrained[:5])
+        for plain, restricted in zip(free[5:], constrained[5:], strict=True):
+            prompt = json.loads(plain['messages'][-1]['content'])
+            count = len(prompt['observation']['legal_actions'])
+            self.assertEqual(restricted.pop('format'), {
+                'type': 'integer', 'enum': list(range(1, count + 1)),
+            })
+            self.assertEqual(plain, restricted)
+
     def test_action_prompt_keeps_legal_choices_and_isolates_memory(self):
         requests = []
         public_message = 'Empecemos por la entrada.'
